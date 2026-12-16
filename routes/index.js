@@ -11,6 +11,7 @@ const docsCtrl = require('../controllers/user/patient/documents') // Assuming th
 const summaryServiceCtrl = require('../services/summary')        // Import the summary service
 const translationCtrl = require('../services/translation')
 const serviceEmail = require('../services/email')
+const { limitByIp } = require('../services/rateLimit')
 
 // --- Express App Setup ---
 const api = express.Router()
@@ -41,7 +42,7 @@ function corsWithOptions(req, res, next) {
             query: req.query,
           };
         console.warn(`CORS rejection for origin: ${origin}. Request details logged.`); // Log warning
-        serviceEmail.sendMailControlCall(requestInfo); // Optionally notify admin
+        console.warn(`CORS rejected: origin=${requestInfo.origin} ${requestInfo.method} ${requestInfo.url} ip=${requestInfo.ip}`)
         callback(new Error(`Origin ${origin} not allowed by CORS`)); // Provide origin in error
       }
     },
@@ -54,21 +55,9 @@ function corsWithOptions(req, res, next) {
   cors(corsOptions)(req, res, next);
 }
 
-// API Key Check Middleware
-const checkApiKey = (req, res, next) => {
-  // Allow OPTIONS requests for CORS preflight without API key check
-  if (req.method === 'OPTIONS') {
-    return next();
-  }
-
-  const apiKey = req.get('x-api-key');
-  if (apiKey && apiKey === myApiKey) {
-    return next(); // API key is valid, proceed
-  } else {
-    console.warn(`Unauthorized access attempt: Missing or invalid API Key. IP: ${req.ip}`); // Log attempt
-    return res.status(401).json({ error: 'Unauthorized: Invalid or missing API Key' }); // Send clear error
-  }
-};
+// Antes se exigia la cabecera x-api-key, pero esa clave viaja en el codigo del navegador y no protegia nada.
+// Ahora se limita por IP (los endpoints llaman a servicios de pago).
+const limitRequests = limitByIp(600, 10 * 60 * 1000)
 
 // --- Route Definitions ---
 
@@ -80,23 +69,23 @@ api.use(corsWithOptions); // Apply CORS first
 
 
 // Language endpoints (Assumed public or handled differently - check if API key is needed)
-api.get('/langs/', langCtrl.getLangs); // Does this need checkApiKey?
+api.get('/langs/', langCtrl.getLangs); // Does this need limitRequests?
 
 // Document handling endpoints (Require API Key)
-api.post('/upload', checkApiKey, docsCtrl.uploadFile); // Apply checkApiKey here
-api.post('/callsummary', checkApiKey, summaryServiceCtrl.callSummary); // Apply checkApiKey here
+api.post('/upload', limitRequests, docsCtrl.uploadFile); // Apply limitRequests here
+api.post('/callsummary', limitRequests, summaryServiceCtrl.callSummary); // Apply limitRequests here
 
 // Translation endpoints (Require API Key)
-api.post('/getDetectLanguage', checkApiKey, translationCtrl.getDetectLanguage);
-api.post('/translation', checkApiKey, translationCtrl.getTranslationDictionary);
-api.post('/translationinvert', checkApiKey, translationCtrl.getTranslationDictionaryInvert);
-api.post('/translationinvertarray', checkApiKey, translationCtrl.getTranslationDictionaryInvert2);
-api.post('/deepltranslationinvert', checkApiKey, translationCtrl.getdeeplTranslationDictionaryInvert);
-api.post('/translation/segments', checkApiKey, translationCtrl.getTranslationSegments);
-api.post('/translation/ia', checkApiKey, translationCtrl.getTranslationIA);
+api.post('/getDetectLanguage', limitRequests, translationCtrl.getDetectLanguage);
+api.post('/translation', limitRequests, translationCtrl.getTranslationDictionary);
+api.post('/translationinvert', limitRequests, translationCtrl.getTranslationDictionaryInvert);
+api.post('/translationinvertarray', limitRequests, translationCtrl.getTranslationDictionaryInvert2);
+api.post('/deepltranslationinvert', limitRequests, translationCtrl.getdeeplTranslationDictionaryInvert);
+api.post('/translation/segments', limitRequests, translationCtrl.getTranslationSegments);
+api.post('/translation/ia', limitRequests, translationCtrl.getTranslationIA);
 
 // Private test route (Example - might need auth/API key)
-api.get('/private', checkApiKey, (req, res) => { // Added checkApiKey for consistency
+api.get('/private', limitRequests, (req, res) => { // Added limitRequests for consistency
 	res.status(200).send({ message: 'You have access' });
 });
 

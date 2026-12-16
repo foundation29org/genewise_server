@@ -36,15 +36,15 @@ function setCrossDomain(req, res, next) {
          params: req.params,
          query: req.query,
        };
-     serviceEmail.sendMailControlCall(requestInfo)
+     console.warn(`CORS rejected: origin=${requestInfo.origin} ${requestInfo.method} ${requestInfo.url} ip=${requestInfo.ip}`)
      res.status(401).json({ error: 'Origin not allowed' });
   }
 }
 
-app.use(express.urlencoded({limit: '50mb', extended: false}))
-app.use(express.json({limit: '50mb'}))
+app.use(express.urlencoded({limit: '10mb', extended: false}))
+app.use(express.json({limit: '10mb'}))
 app.use(setCrossDomain);
-app.use(fileUpload());
+app.use(fileUpload({ limits: { fileSize: 25 * 1024 * 1024 }, abortOnLimit: true }));
 
 // use the forward slash with the module api api folder created routes
 app.use('/api',api)
