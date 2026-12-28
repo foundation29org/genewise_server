@@ -28,7 +28,7 @@
     "nodemailer-express-handlebars": "6.1.2"
   },
   "devDependencies": {
-    "cross-env": "^7.0.3",
+    "cross-env": "^10.1.0",
     "nodemon": "^3.1.10"
   },
   "overrides": {
