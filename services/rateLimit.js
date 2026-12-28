@@ -24,4 +24,20 @@ function limitByIp (max, windowMs) {
   }
 }
 
-module.exports = { limitByIp }
+// Tope conjunto para todos los clientes. La IP llega en cabeceras que se pueden falsear, asi que
+// el limite por IP no basta para acotar el gasto en IA.
+function limitTotal (max, windowMs) {
+  let count = 0
+  let reset = 0
+  return function (req, res, next) {
+    const now = Date.now()
+    if (now >= reset) {
+      count = 0
+      reset = now + windowMs
+    }
+    if (++count > max) return res.status(429).send({ message: 'Too many requests' })
+    next()
+  }
+}
+
+module.exports = { limitByIp, limitTotal }
