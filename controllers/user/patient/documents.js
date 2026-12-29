@@ -8,9 +8,16 @@ const path = require('path');
 async function uploadFile(req, res) {
 	let containerName = 'data';
 	try {
-		if (req.files == null) {
+		if (req.files == null || !req.files.thumbnail) {
 			insights.error('Error: no files');
 			return res.status(400).send({ message: 'Error: no files' });
+		}
+		// The client sends <session uuid>/<file name>: nothing else reaches the blob name.
+		const blobUrl = req.body.url;
+		if (typeof blobUrl !== 'string' || blobUrl.length > 300
+			|| !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[^/\\%\u0000-\u001f]+$/i.test(blobUrl)
+			|| /(^|\/)\.\.?(\/|$)/.test(blobUrl)) {
+			return res.status(400).send({ message: 'Invalid file name' });
 		}
 		const saved = await saveBlob('data', req.body.url, req.files.thumbnail);
 		if (!saved) {

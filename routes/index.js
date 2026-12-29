@@ -11,7 +11,7 @@ const docsCtrl = require('../controllers/user/patient/documents') // Assuming th
 const summaryServiceCtrl = require('../services/summary')        // Import the summary service
 const translationCtrl = require('../services/translation')
 const serviceEmail = require('../services/email')
-const { limitByIp } = require('../services/rateLimit')
+const { limitByIp, limitTotal } = require('../services/rateLimit')
 
 // --- Express App Setup ---
 const api = express.Router()
@@ -58,6 +58,8 @@ function corsWithOptions(req, res, next) {
 // Antes se exigia la cabecera x-api-key, pero esa clave viaja en el codigo del navegador y no protegia nada.
 // Ahora se limita por IP (los endpoints llaman a servicios de pago).
 const limitRequests = limitByIp(600, 10 * 60 * 1000)
+// Tope conjunto: las cabeceras con la IP se pueden falsear
+const limitPaid = [limitRequests, limitTotal(1000, 10 * 60 * 1000)]
 
 // --- Route Definitions ---
 
@@ -72,17 +74,17 @@ api.use(corsWithOptions); // Apply CORS first
 api.get('/langs/', langCtrl.getLangs); // Does this need limitRequests?
 
 // Document handling endpoints (Require API Key)
-api.post('/upload', limitRequests, docsCtrl.uploadFile); // Apply limitRequests here
-api.post('/callsummary', limitRequests, summaryServiceCtrl.callSummary); // Apply limitRequests here
+api.post('/upload', limitPaid, docsCtrl.uploadFile); // Apply limitRequests here
+api.post('/callsummary', limitPaid, summaryServiceCtrl.callSummary); // Apply limitRequests here
 
 // Translation endpoints (Require API Key)
-api.post('/getDetectLanguage', limitRequests, translationCtrl.getDetectLanguage);
-api.post('/translation', limitRequests, translationCtrl.getTranslationDictionary);
-api.post('/translationinvert', limitRequests, translationCtrl.getTranslationDictionaryInvert);
-api.post('/translationinvertarray', limitRequests, translationCtrl.getTranslationDictionaryInvert2);
-api.post('/deepltranslationinvert', limitRequests, translationCtrl.getdeeplTranslationDictionaryInvert);
-api.post('/translation/segments', limitRequests, translationCtrl.getTranslationSegments);
-api.post('/translation/ia', limitRequests, translationCtrl.getTranslationIA);
+api.post('/getDetectLanguage', limitPaid, translationCtrl.getDetectLanguage);
+api.post('/translation', limitPaid, translationCtrl.getTranslationDictionary);
+api.post('/translationinvert', limitPaid, translationCtrl.getTranslationDictionaryInvert);
+api.post('/translationinvertarray', limitPaid, translationCtrl.getTranslationDictionaryInvert2);
+api.post('/deepltranslationinvert', limitPaid, translationCtrl.getdeeplTranslationDictionaryInvert);
+api.post('/translation/segments', limitPaid, translationCtrl.getTranslationSegments);
+api.post('/translation/ia', limitPaid, translationCtrl.getTranslationIA);
 
 // Private test route (Example - might need auth/API key)
 api.get('/private', limitRequests, (req, res) => { // Added limitRequests for consistency
