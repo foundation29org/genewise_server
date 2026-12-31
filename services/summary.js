@@ -221,19 +221,16 @@ Based on your analysis of the **Official Genetic Report Context**:
         } else {
             console.error("[SummaryService] Failed to generate Simplified Report HTML:", summaryTextResult.reason || "Unknown error");
             // Keep default error message for finalSummaryHtml
-            // Log the raw prompt used for debugging
-            console.error("[SummaryService] Failed Prompt (Summary HTML):\n", userPromptSummaryText);
         }
 
         // Process Metadata JSON
         if (metadataJsonResult.status === 'fulfilled' && typeof metadataJsonResult.value === 'object') {
             finalMetadataJson = metadataJsonResult.value; // Already parsed by langchain.extractJson
-            console.log("[SummaryService] Metadata JSON extracted successfully:", finalMetadataJson);
+            // Never log the report, the prompts or what the AI extracts: they are genetic data
+            console.log("[SummaryService] Metadata JSON extracted successfully.");
         } else {
             console.error("[SummaryService] Failed to extract Metadata JSON:", metadataJsonResult.reason || "Unknown error");
              // Keep default error message for finalMetadataJson
-             // Log the raw prompt used for debugging
-            console.error("[SummaryService] Failed Prompt (Metadata JSON):\n", userPromptMetadataJson);
         }
 
         // Process Timeline JSON
@@ -243,8 +240,6 @@ Based on your analysis of the **Official Genetic Report Context**:
         } else {
             console.error("[SummaryService] Failed to extract Timeline JSON:", timelineJsonResult.reason || "Unknown error");
             finalTimelineJson = [{ date: "Error", eventType: "error", keyGeneticEvent: "Timeline extraction failed." }]; // Provide error entry in timeline
-            // Log the raw prompt used for debugging
-            console.error("[SummaryService] Failed Prompt (Timeline JSON):\n", userPromptTimelineJson);
         }
 
         // Step 7: Persist Generation Details to Azure Blob Storage
