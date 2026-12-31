@@ -81,7 +81,7 @@ async function extractJson(userId, systemPrompt, userPrompt) {
 
         rawText = rawText.trim();
         if ((!rawText.startsWith('{') || !rawText.endsWith('}')) && (!rawText.startsWith('[') || !rawText.endsWith(']'))) {
-             console.warn(`[LangchainService] LLM response for JSON extraction doesn't start/end with {} or []. Raw: ${rawText.substring(0, 100)}...`);
+             console.warn(`[LangchainService] LLM response for JSON extraction doesn't start/end with {} or []. Length: ${rawText.length}`);
              const jsonMatch = rawText.match(/```json\s*([\s\S]*?)\s*```/);
              if (jsonMatch && jsonMatch[1]) {
                  console.log("[LangchainService] Stripped markdown fence from JSON response.");
@@ -98,7 +98,7 @@ async function extractJson(userId, systemPrompt, userPrompt) {
         console.error(`[LangchainService] Error in extractJson for User ${userId}:`, error);
         insights.error(error);
          if (error instanceof SyntaxError) {
-             console.error("[LangchainService] JSON Parsing failed. Raw response:", rawText);
+             console.error("[LangchainService] JSON Parsing failed. Response length:", rawText?.length);
              throw new Error(`Failed to parse JSON response from LLM: ${error.message}`);
          }
         if (error.message && error.message.includes('429')) {

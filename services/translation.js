@@ -19,7 +19,8 @@ async function microsoftTranslatorPost(url, body) {
 }
 
 function sendTranslatorError(res, error) {
-  console.error(error);
+  // Not the whole error: axios adds the service key and the text to translate
+  console.error('Translator error:', error.response?.status || error.code || error.message);
   insights.error(error);
   const payload = error.response?.data || error.message || error;
   const status = error.response?.status || 500;
@@ -78,45 +79,55 @@ async function getTranslationDictionaryInvert (req, res){
 }
 
 async function getdeeplTranslationDictionaryInvert (req, res){
-  var lang = req.body.lang;
-  var info = req.body.info;
-  var deepl_code = await getDeeplCode(lang);
-  if (deepl_code == null) {
-    const inverseTranslatedText = await getTranslationDictionaryInvertMicrosoft2(info, lang);
-    let source_text = inverseTranslatedText[0].translations[0].text
-    res.status(200).send({text: source_text})
-  } else {
-    if(info[0].Text == null || info[0].Text == undefined || info[0].Text == ''){
-      res.status(200).send({text: ''})
-    }else{
-      let source_text = await deepLtranslate(info[0].Text, deepl_code);
+  try {
+    var lang = req.body.lang;
+    var info = req.body.info;
+    var deepl_code = await getDeeplCode(lang);
+    if (deepl_code == null) {
+      const inverseTranslatedText = await getTranslationDictionaryInvertMicrosoft2(info, lang);
+      let source_text = inverseTranslatedText[0].translations[0].text
       res.status(200).send({text: source_text})
-    }
+    } else {
+      if(info[0].Text == null || info[0].Text == undefined || info[0].Text == ''){
+        res.status(200).send({text: ''})
+      }else{
+        let source_text = await deepLtranslate(info[0].Text, deepl_code);
+        res.status(200).send({text: source_text})
+      }
     
+    }
+  } catch (error) {
+    // Express 4 does not catch async errors: without this the server stopped
+    sendTranslatorError(res, error);
   }
 }
 
 async function getTranslationDictionaryInvert2 (req, res){
-  var lang = req.body.lang;
-  var info = req.body.info;
-  var deepl_code = await getDeeplCode(lang);
-  if (deepl_code == null) {
-    const inverseTranslatedText = await getTranslationDictionaryInvertMicrosoft2(info, lang);
-    let source_text = inverseTranslatedText[0].translations[0].text
-    res.status(200).send({text: source_text})
-  } else {
-     // Realiza una traducción para cada fragmento de texto
-    let translatedLines = [];
-    for(let item of info){
-      if(item.Text == null || item.Text == undefined || item.Text == ''){
-        translatedLines.push('');
-      }else{
-        let source_text = await deepLtranslate2(item.Text, deepl_code);
-        translatedLines.push(source_text);
-      }
+  try {
+    var lang = req.body.lang;
+    var info = req.body.info;
+    var deepl_code = await getDeeplCode(lang);
+    if (deepl_code == null) {
+      const inverseTranslatedText = await getTranslationDictionaryInvertMicrosoft2(info, lang);
+      let source_text = inverseTranslatedText[0].translations[0].text
+      res.status(200).send({text: source_text})
+    } else {
+       // Realiza una traducción para cada fragmento de texto
+      let translatedLines = [];
+      for(let item of info){
+        if(item.Text == null || item.Text == undefined || item.Text == ''){
+          translatedLines.push('');
+        }else{
+          let source_text = await deepLtranslate2(item.Text, deepl_code);
+          translatedLines.push(source_text);
+        }
       
+      }
+      res.status(200).send(translatedLines);
     }
-    res.status(200).send(translatedLines);
+  } catch (error) {
+    // Express 4 does not catch async errors: without this the server stopped
+    sendTranslatorError(res, error);
   }
 }
 

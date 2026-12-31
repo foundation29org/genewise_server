@@ -17,50 +17,24 @@ async function deleteContainer(containerName) {
 }
 
 async function createContainers(containerName) {
-  return new Promise(async (resolve, reject) => {
-    // Create a container
-    const containerClient = blobServiceClientGenomics.getContainerClient(containerName);
-
-    const createContainerResponse = await containerClient.createIfNotExists();
-    if (createContainerResponse.succeeded) {
-      resolve(true);
-    } else {
-      resolve(false);
-    }
-  });
+  const containerClient = blobServiceClientGenomics.getContainerClient(containerName);
+  const createContainerResponse = await containerClient.createIfNotExists();
+  return Boolean(createContainerResponse.succeeded);
 }
 
 async function checkBlobExists(containerName, blobName) {
-  return new Promise(async (resolve, reject) => {
   const containerClient = blobServiceClientGenomics.getContainerClient(containerName);
-  const blobClient = containerClient.getBlobClient(blobName);
-
-  const exists = await blobClient.exists();
-
-  if (exists) {
-
-    console.log("The blob exists");
-    resolve(true);
-  } else {
-    console.log("The blob does not exist");
-    resolve(false);
-  }
-});
+  return containerClient.getBlobClient(blobName).exists();
 }
 
+// A failure rejects, so the caller can answer. Inside new Promise(async ...) it stopped the server.
 async function createBlob(containerName, url, data) {
-  return new Promise(async (resolve, reject) => {
-    const containerClient = blobServiceClientGenomics.getContainerClient(containerName);
-    let haveContainer = await containerClient.exists();
-    if(!haveContainer){
-      await createContainers(containerName);
-    }
-    const content = data;
-    const blockBlobClient = containerClient.getBlockBlobClient(url);
-    const uploadBlobResponse = await blockBlobClient.upload(content, content.length);
-    resolve(true);
-    //return uploadBlobResponse;
-  });
+  const containerClient = blobServiceClientGenomics.getContainerClient(containerName);
+  if (!(await containerClient.exists())) {
+    await createContainers(containerName);
+  }
+  await containerClient.getBlockBlobClient(url).upload(data, data.length);
+  return true;
 }
 
 async function createBlobSimple(containerName, url, data) {
